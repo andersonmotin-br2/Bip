@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bipou - Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #007bff; color: white; }
+        .alerta { background-color: #ffcccc; color: #900; font-weight: bold; }
+        .form-group { display: flex; gap: 10px; margin-top: 20px; }
+        input, button { padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background-color: #28a745; color: white; border: none; cursor: pointer; }
+        button:hover { background-color: #218838; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📦 Bipou - Controlo de Stock</h1>
+        
+        <div class="form-group">
+            <input type="text" id="nome" placeholder="Nome do Produto" required>
+            <input type="number" id="qtd" placeholder="Qtd. Atual" required>
+            <input type="number" id="min" placeholder="Qtd. Mínima" required>
+            <button onclick="adicionarProduto()">Adicionar</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Produto</th>
+                    <th>Stock Atual</th>
+                    <th>Stock Mínimo</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-produtos">
+                <!-- Os dados vão aparecer aqui via JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        
+        async function carregarProdutos() {
+            const response = await fetch('/api/produtos');
+            const produtos = await response.json();
+            const tabela = document.getElementById('tabela-produtos');
+            tabela.innerHTML = '';
+
+            produtos.forEach(prod => {
+                const emAlerta = prod.quantidade_atual <= prod.quantidade_minima;
+                const classeAlerta = emAlerta ? 'class="alerta"' : '';
+                const estado = emAlerta ? '⚠️ Repor Stock' : '✅ OK';
+
+                tabela.innerHTML += `
+                    <tr ${classeAlerta}>
+                        <td>${prod.id}</td>
+                        <td>${prod.nome}</td>
+                        <td>${prod.quantidade_atual}</td>
+                        <td>${prod.quantidade_minima}</td>
+                        <td>${estado}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        
+        async function adicionarProduto() {
+            const nome = document.getElementById('nome').value;
+            const quantidade_atual = document.getElementById('qtd').value;
+            const quantidade_minima = document.getElementById('min').value;
+
+            if(!nome || !quantidade_atual || !quantidade_minima) return alert('Preencha todos os campos!');
+
+            await fetch('/api/produtos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome, quantidade_atual, quantidade_minima })
+            });
+
+            
+            document.getElementById('nome').value = '';
+            document.getElementById('qtd').value = '';
+            document.getElementById('min').value = '';
+            carregarProdutos();
+        }
+
+        
+        carregarProdutos();
+    </script>
+</body>
+</html>
